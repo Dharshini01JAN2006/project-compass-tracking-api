@@ -1,0 +1,47 @@
+# This file tells Docker Compose how to run our project's infrastructure.
+version: '3.8'
+
+# This is the list of services (containers) we want to run.
+services:
+
+  # Service 1: Our MongoDB Database
+  mongo:
+    image: mongo:latest  # Use the latest official Mongo image from Docker Hub
+    container_name: mongo_db
+    ports:
+      # This connects your computer's port 27017 to the container's port 27017.
+      # This allows your tools (like Compass) and your app to talk to the database.
+      - "27017:27017"
+    volumes:
+      # This saves the database data to a folder on your computer.
+      # So, even if you stop the container, your data is safe.
+      - mongo-data:/data/db
+
+  # Service 2: Zookeeper (A required helper for Kafka)
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  # Service 3: Kafka (Our message broker)
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    ports:
+      # Connects your computer's port 9092 to the Kafka container's port 9092.
+      - "9092:9092"
+    depends_on:
+      - zookeeper # This makes sure Zookeeper starts before Kafka.
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+# This defines the storage volume we mentioned for MongoDB.
+volumes:
+  mongo-data:
